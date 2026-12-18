@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ImagePlus, FolderOpen, Save, Undo2, Redo2, MousePointer2, Hand, MapPin, Minus, Plus, Maximize, Trash2, Pencil, ImageIcon, GripVertical } from "lucide-react";
+import { ImagePlus, FolderOpen, Save, Undo2, Redo2, MousePointer2, Hand, MapPin, Minus, Plus, Maximize, Trash2, Pencil, ImageIcon, GripVertical, Crosshair } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -60,6 +60,8 @@ export default function Home() {
     x: point.x + markerPreview.delta.x,
     y: point.y + markerPreview.delta.y,
   } : point) : points;
+  const previewPoint = displayedPoints.find(point => point.id === selected.at(-1));
+  const previewSize = project ? Math.min(100, project.width, project.height) : 100;
   const activeMode = space && mode === "select" ? "move" : mode;
 
   const fit = useCallback((image: Project | null = project) => {
@@ -420,7 +422,8 @@ export default function Home() {
           ))}
         </CardContent>
       </Card>
-      <Card size="sm" className="absolute left-4 top-20 bottom-4 w-[200px] md:w-[300px] z-10 flex flex-col overflow-hidden">
+      <div className="absolute left-4 top-20 bottom-4 w-[200px] md:w-[300px] z-10 flex flex-col gap-4">
+      <Card size="sm" className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <CardHeader><CardTitle>Etiquetas</CardTitle><CardDescription>{project ? project.file.name : "Ninguna imagen abierta"}</CardDescription></CardHeader>
         <Separator />
         <CardContent className="flex flex-col min-h-0 flex-1 gap-2">
@@ -442,7 +445,12 @@ export default function Home() {
                     reorderLabel(p.id, i + (e.key === "ArrowUp" ? -1 : 2));
                   }
                 }}><GripVertical /></Button>
-              <Button variant={selected.includes(p.id) ? "secondary" : "ghost"} className="flex-1 min-w-0 h-auto justify-start text-left py-2" onClick={e => { select(p.id, e.shiftKey || e.metaKey || e.ctrlKey); if (!e.shiftKey && !e.metaKey && !e.ctrlKey) setView(v => ({ ...v, x: (canvas.current!.clientWidth + sidebarSpace(canvas.current!.clientWidth)) / 2 - p.x * v.scale, y: canvas.current!.clientHeight / 2 - p.y * v.scale })); }}>
+              <Button variant={selected.includes(p.id) ? "secondary" : "ghost"} className="flex-1 min-w-0 h-auto justify-start text-left py-2" onClick={e => select(p.id, e.shiftKey || e.metaKey || e.ctrlKey)}
+                onDoubleClick={() => {
+                  const element = canvas.current;
+                  if (!element) return;
+                  setView(v => ({ ...v, x: (element.clientWidth + sidebarSpace(element.clientWidth)) / 2 - p.x * v.scale, y: element.clientHeight / 2 - p.y * v.scale }));
+                }}>
                 <span className="min-w-0 truncate">{p.label}<span className="block text-xs text-muted-foreground">{p.x}, {p.y}</span></span>
               </Button>
               <Button variant="ghost" size="icon-sm" title="Editar etiqueta" aria-label={`Editar ${p.label}`} onClick={() => edit(p)}><Pencil /></Button>
@@ -451,9 +459,36 @@ export default function Home() {
           </div>
         </CardContent>
       </Card>
+      {project && <Card size="sm" className="w-full shrink-0">
+        <CardHeader>
+          <CardTitle>Vista previa</CardTitle>
+          {previewPoint && <CardDescription className="truncate">{previewPoint.label} · {previewPoint.x}, {previewPoint.y}</CardDescription>}
+        </CardHeader>
+        <CardContent>
+          <div className="relative mx-auto aspect-square w-full max-w-[34vh] overflow-hidden rounded-md bg-muted">
+            {project && previewPoint ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={project.url}
+                alt={`Vista ampliada de ${previewPoint.label}`}
+                draggable={false}
+                className="absolute max-w-none pointer-events-none"
+                style={{
+                  width: `${100 * project.width / previewSize}%`,
+                  height: `${100 * project.height / previewSize}%`,
+                  left: `${50 - 100 * previewPoint.x / previewSize}%`,
+                  top: `${50 - 100 * previewPoint.y / previewSize}%`,
+                }}
+              />
+            ) : <div className="absolute inset-0 flex items-center justify-center p-2 text-center text-xs text-muted-foreground">Selecciona una etiqueta.</div>}
+            {previewPoint && <Crosshair aria-hidden="true" className="absolute left-1/2 top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 pointer-events-none text-white drop-shadow-[0_0_1px_black]" />}
+          </div>
+        </CardContent>
+      </Card>}
+      </div>
       {!project && <div className="absolute inset-0 flex justify-center items-center pointer-events-none md:pl-[332px] pl-[232px] pr-4"><Card className="pointer-events-auto w-full max-w-80"><CardHeader><ImageIcon className="size-8 text-muted-foreground mb-2" /><CardTitle>Etiquetador de imágenes</CardTitle><CardDescription>Importa un PNG para marcar puntos o abre un proyecto guardado.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-2"><Button onClick={() => fileInput.current?.click()}><ImagePlus />Importar PNG</Button><Button variant="outline" onClick={open}><FolderOpen />Abrir</Button></CardContent></Card></div>}
       {notice && <Card size="sm" className="absolute top-20 right-4 z-20 max-w-sm"><CardContent className="flex items-center gap-2"><span className="text-sm" role="status">{notice}</span><Button variant="ghost" size="sm" onClick={() => setNotice("")}>Cerrar</Button></CardContent></Card>}
-      <Card size="sm" className="absolute bottom-4 right-4 py-0 z-10"><CardContent className="flex items-center gap-1 p-2"><Button variant="ghost" size="icon" aria-label="Alejar" disabled={!project} onClick={() => zoom(1 / 1.25)}><Minus /></Button><span className="text-sm tabular-nums w-16 text-center">{new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 }).format(view.scale * 100)}%</span><Button variant="ghost" size="icon" aria-label="Acercar" disabled={!project} onClick={() => zoom(1.25)}><Plus /></Button><Separator orientation="vertical" className="h-6 data-vertical:self-center" /><Button variant="ghost" size="icon" title="Ajustar imagen" aria-label="Ajustar imagen" disabled={!project} onClick={() => fit()}><Maximize /></Button></CardContent></Card>
+      <Card size="sm" className="absolute bottom-4 right-4 py-0 z-10 max-w-[calc(100%_-_248px)] md:max-w-none"><CardContent className="flex items-center gap-1 p-2 max-[420px]:gap-0 max-[420px]:p-1 overflow-x-auto"><Button variant="ghost" size="icon" className="max-[420px]:size-6" aria-label="Alejar" disabled={!project} onClick={() => zoom(1 / 1.25)}><Minus /></Button><span className="text-sm tabular-nums w-16 shrink-0 text-center max-[420px]:w-10">{new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 }).format(view.scale * 100)}%</span><Button variant="ghost" size="icon" className="max-[420px]:size-6" aria-label="Acercar" disabled={!project} onClick={() => zoom(1.25)}><Plus /></Button><Separator orientation="vertical" className="h-6 data-vertical:self-center" /><Button variant="ghost" size="icon" className="max-[420px]:size-6" title="Ajustar imagen" aria-label="Ajustar imagen" disabled={!project} onClick={() => fit()}><Maximize /></Button></CardContent></Card>
       <Dialog open={!!draft} onOpenChange={value => { if (!value) setDraft(null); }}>
         <DialogContent><DialogHeader><DialogTitle>{draft?.id ? "Editar etiqueta" : "Nueva etiqueta"}</DialogTitle><DialogDescription>Punto en ({draft?.x}, {draft?.y})</DialogDescription></DialogHeader><form onSubmit={e => { e.preventDefault(); commit(); }} className="flex flex-col gap-4"><Input autoFocus placeholder="Nombre de la etiqueta" aria-label="Nombre de la etiqueta" value={label} onChange={e => setLabel(e.target.value)} /><DialogFooter><Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancelar</Button><Button type="submit" disabled={!label.trim()}>{draft?.id ? "Guardar" : "Añadir etiqueta"}</Button></DialogFooter></form></DialogContent>
       </Dialog>

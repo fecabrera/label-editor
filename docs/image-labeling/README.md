@@ -11,7 +11,7 @@
 
 El modo Seleccionar está activo de forma predeterminada. Haz doble clic en cualquier punto de la imagen para añadir una etiqueta, o presiona L y haz clic en un punto. Escribe su nombre y confirma. Cada punto aparece en el lienzo y en el panel lateral izquierdo con sus coordenadas originales en píxeles.
 
-Haz clic en una etiqueta para seleccionarla. Mantén presionada Mayús o Ctrl/Comando al hacer clic para seleccionar varias etiquetas. También puedes arrastrar un rectángulo sobre la imagen para seleccionar un grupo. Haz clic en una fila del panel lateral para centrar el punto. Haz doble clic en un punto existente o usa el botón del lápiz para editarlo. Supr elimina las etiquetas seleccionadas. Las funciones Deshacer y Rehacer permiten revertir o repetir adiciones, ediciones y eliminaciones.
+Haz clic en una etiqueta para seleccionarla. Mantén presionada Mayús o Ctrl/Comando al hacer clic para seleccionar varias etiquetas. También puedes arrastrar un rectángulo sobre la imagen para seleccionar un grupo. Haz clic en una fila del panel lateral para seleccionar la etiqueta. Haz doble clic en la fila para centrar el punto en el lienzo. Haz doble clic en un punto existente o usa el botón del lápiz para editarlo. Supr elimina las etiquetas seleccionadas. Las funciones Deshacer y Rehacer permiten revertir o repetir adiciones, ediciones y eliminaciones.
 
 Las etiquetas mantienen su posición respecto de la imagen al desplazar el lienzo o cambiar el zoom.
 
@@ -40,3 +40,5 @@ La barra de herramientas muestra únicamente iconos. Las teclas V, M y L aparece
 | Esc | Deseleccionar |
 
 Los controles de la esquina inferior derecha permiten acercar, alejar y ajustar la imagen al espacio disponible. La cuadrícula de puntos acompaña el desplazamiento del lienzo. La detección de la rueda del ratón y del trackpad depende de la información que proporciona el navegador, por lo que puede variar según el dispositivo. Usa el modo Mover para desplazar el lienzo mediante arrastre.
+
+La vista previa debajo del panel lateral, del mismo ancho, amplía una región de hasta 100 × 100 píxeles originales alrededor de la etiqueta seleccionada. Una cruz en el centro indica la posición exacta de la etiqueta. Si seleccionas varias etiquetas, muestra la última que se añadió a la selección. La vista previa se actualiza al mover la etiqueta.
