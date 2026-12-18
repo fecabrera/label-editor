@@ -9,7 +9,7 @@
 
 ## Etiquetar puntos
 
-El modo Seleccionar está activo de forma predeterminada. Haz doble clic en cualquier punto de la imagen para añadir una etiqueta, o presiona L y haz clic en un punto. Escribe su nombre y confirma. Cada punto aparece en el lienzo y en el panel lateral izquierdo con sus coordenadas originales en píxeles.
+El modo Seleccionar está activo de forma predeterminada. Haz doble clic en cualquier punto de la imagen para añadir una etiqueta, o presiona L y haz clic en un punto. Escribe el nombre. En **Notas** puedes registrar el nivel de confianza u otras observaciones. Este campo es opcional y admite varias líneas. Pulsa **Añadir etiqueta**. Para consultar o cambiar las notas, pulsa el lápiz de la etiqueta y luego **Guardar**. Cada punto aparece en el lienzo y en el panel lateral izquierdo con sus coordenadas originales en píxeles.
 
 Haz clic en una etiqueta para seleccionarla. Mantén presionada Mayús o Ctrl/Comando al hacer clic para seleccionar varias etiquetas. También puedes arrastrar un rectángulo sobre la imagen para seleccionar un grupo. Haz clic en una fila del panel lateral para seleccionar la etiqueta. Haz doble clic en la fila para centrar el punto en el lienzo. Haz doble clic en un punto existente o usa el botón del lápiz para editarlo. Supr elimina las etiquetas seleccionadas. Las funciones Deshacer y Rehacer permiten revertir o repetir adiciones, ediciones y eliminaciones.
 
@@ -42,3 +42,9 @@ La barra de herramientas muestra únicamente iconos. Las teclas V, M y L aparece
 Los controles de la esquina inferior derecha permiten acercar, alejar y ajustar la imagen al espacio disponible. La cuadrícula de puntos acompaña el desplazamiento del lienzo. La detección de la rueda del ratón y del trackpad depende de la información que proporciona el navegador, por lo que puede variar según el dispositivo. Usa el modo Mover para desplazar el lienzo mediante arrastre.
 
 La vista previa debajo del panel lateral, del mismo ancho, amplía una región de hasta 100 × 100 píxeles originales alrededor de la etiqueta seleccionada. Una cruz en el centro indica la posición exacta de la etiqueta. Si seleccionas varias etiquetas, muestra la última que se añadió a la selección. La vista previa se actualiza al mover la etiqueta.
+
+Encima de la imagen aparecen el nombre y las coordenadas de la etiqueta, por ejemplo, «Núcleo ovalado • 493, 500». Las notas aparecen debajo de la imagen.
+
+## Buscar etiquetas
+
+Escribe parte del nombre o de las notas en el buscador del panel lateral. Por ejemplo, busca «confianza alta». El panel y el lienzo muestran solo las coincidencias. La búsqueda ignora las mayúsculas y las tildes. Pulsa Enter para volver al lienzo con el filtro activo. Borra la búsqueda para ver todas las etiquetas. Al guardar, el proyecto incluye todas las etiquetas.

@@ -1,6 +1,6 @@
 import { zipSync, strToU8 } from "fflate";
 
-export type Point = { id: string; x: number; y: number; label: string };
+export type Point = { id: string; x: number; y: number; label: string; notes: string };
 export type Project = { file: File; url: string; width: number; height: number; points: Point[]; name: string };
 export type Directory = FileSystemDirectoryHandle;
 type DirectoryPicker = Window & { showDirectoryPicker?: (options?: { mode: "read" | "readwrite" }) => Promise<Directory> };
@@ -35,7 +35,10 @@ async function parseProject(file: File) {
   if (!data || typeof data.image !== "string" || !Array.isArray(data.points) || !/^[^/\\]+\.png$/i.test(data.image)) throw new Error("El archivo project.json no es válido.");
   const points: Point[] = data.points.map((point: Partial<Point>) => {
     if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || typeof point.label !== "string" || !point.label.trim()) throw new Error("Hay una etiqueta no válida en project.json.");
-    return { id: crypto.randomUUID(), x: point.x!, y: point.y!, label: point.label };
+    if (point.notes !== undefined && typeof point.notes !== "string") {
+      throw new Error("Las notas de cada etiqueta deben ser texto.");
+    }
+    return { id: crypto.randomUUID(), x: point.x!, y: point.y!, label: point.label, notes: point.notes ?? "" };
   });
   return { image: data.image as string, points };
 }
@@ -56,7 +59,7 @@ export async function openFiles(files: File[]) {
 }
 
 export async function saveProject(project: Project, points: Point[], directory?: Directory) {
-  const json = JSON.stringify({ image: project.file.name, points: points.map(({ x, y, label }) => ({ x, y, label })) }, null, 2);
+  const json = JSON.stringify({ image: project.file.name, points: points.map(({ x, y, label, notes }) => ({ x, y, label, notes })) }, null, 2);
   if (directory) {
     for (const [name, contents] of [[project.file.name, project.file], ["project.json", json]] as const) {
       const handle = await directory.getFileHandle(name, { create: true });

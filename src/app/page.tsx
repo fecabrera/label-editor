@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ImagePlus, FolderOpen, Save, Undo2, Redo2, MousePointer2, Hand, MapPin, Minus, Plus, Maximize, Trash2, Pencil, ImageIcon, GripVertical, Crosshair } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { directoryPicker, loadImage, openDirectory, openFiles, saveProject, type Point, type Project, type Directory } from "@/lib/project";
@@ -32,15 +33,25 @@ const emptyHistory: History = { past: [], present: [], future: [] };
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const sidebarSpace = (width: number) => width >= 768 ? 332 : 232;
 
+function normalizeSearch(text: string) {
+  return text.trim().toLocaleLowerCase("es-CL").normalize("NFD").replace(/[\u0300-\u0301\u0308]/g, "");
+}
+
+function matchesSearch(point: Pick<Point, "label" | "notes">, query: string) {
+  return !query || normalizeSearch(point.label).includes(query) || normalizeSearch(point.notes).includes(query);
+}
+
 export default function Home() {
   const [project, setProject] = useState<Project | null>(null);
   const [history, setHistory] = useState<History>(emptyHistory);
   const [mode, setMode] = useState<Mode>("select");
   const [space, setSpace] = useState(false);
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [view, setView] = useState<View>({ x: 0, y: 0, scale: 1 });
   const [marquee, setMarquee] = useState<{ start: Position; end: Position } | null>(null);
   const [draft, setDraft] = useState<({ x: number; y: number; id?: string }) | null>(null);
+  const [notes, setNotes] = useState("");
   const [label, setLabel] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,11 +66,13 @@ export default function Home() {
   const directory = useRef<Directory | undefined>(undefined);
   const drag = useRef<Drag | null>(null);
   const points = history.present;
-  const displayedPoints = markerPreview ? points.map(point => markerPreview.ids.has(point.id) ? {
+  const query = normalizeSearch(search);
+  const matches = useMemo(() => query ? points.filter(point => matchesSearch(point, query)) : points, [points, query]);
+  const displayedPoints = markerPreview ? matches.map(point => markerPreview.ids.has(point.id) ? {
     ...point,
     x: point.x + markerPreview.delta.x,
     y: point.y + markerPreview.delta.y,
-  } : point) : points;
+  } : point) : matches;
   const previewPoint = displayedPoints.find(point => point.id === selected.at(-1));
   const previewSize = project ? Math.min(100, project.width, project.height) : 100;
   const activeMode = space && mode === "select" ? "move" : mode;
@@ -112,16 +125,25 @@ export default function Home() {
   }
 
   function reorderLabel(id: string, slot: number) {
-    const from = points.findIndex(point => point.id === id);
+    const from = matches.findIndex(point => point.id === id);
     if (from === -1) return;
-    const destination = clamp(slot > from ? slot - 1 : slot, 0, points.length - 1);
+    const destination = clamp(slot > from ? slot - 1 : slot, 0, matches.length - 1);
     if (destination === from) return;
+    const ordered = [...matches];
+    ordered.splice(destination, 0, ...ordered.splice(from, 1));
+    const visible = new Set(matches.map(point => point.id));
     update(previous => {
-      const next = previous.filter(point => point.id !== id);
-      const point = previous.find(point => point.id === id);
-      if (point) next.splice(destination, 0, point);
-      return next;
+      let index = 0;
+      return previous.map(point => visible.has(point.id) ? ordered[index++] : point);
     });
+  }
+
+  function filterLabels(value: string) {
+    setSearch(value);
+    const nextQuery = normalizeSearch(value);
+    const visible = new Set(points.filter(point => matchesSearch(point, nextQuery)).map(point => point.id));
+    setSelected(ids => ids.filter(id => visible.has(id)));
+    if (labelList.current) labelList.current.scrollTop = 0;
   }
 
   function labelDropSlot(clientY: number) {
@@ -180,6 +202,7 @@ export default function Home() {
   function install(image: Project, handle?: Directory) {
     if (project) URL.revokeObjectURL(project.url);
     directory.current = handle;
+    setSearch("");
     setProject(image); setHistory({ ...emptyHistory, present: image.points }); setSelected([]); setMode("select"); setSpace(false);
     fit(image); setNotice("");
   }
@@ -227,7 +250,7 @@ export default function Home() {
       const key = event.key.toLowerCase();
       if ((event.metaKey || event.ctrlKey) && key === "z") { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return; }
       if ((event.metaKey || event.ctrlKey) && key === "y") { event.preventDefault(); redo(); return; }
-      if ((event.metaKey || event.ctrlKey) && key === "a") { event.preventDefault(); setSelected(points.map(p => p.id)); return; }
+      if ((event.metaKey || event.ctrlKey) && key === "a") { event.preventDefault(); setSelected(matches.map(p => p.id)); return; }
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (key === "v") setMode("select");
       if (key === "m") setMode("move");
@@ -240,7 +263,7 @@ export default function Home() {
     const blur = () => setSpace(false);
     window.addEventListener("keydown", press); window.addEventListener("keyup", release); window.addEventListener("blur", blur);
     return () => { window.removeEventListener("keydown", press); window.removeEventListener("keyup", release); window.removeEventListener("blur", blur); };
-  }, [draft, mode, points, redo, remove, undo]);
+  }, [draft, mode, matches, redo, remove, undo]);
 
   useEffect(() => {
     const element = canvas.current;
@@ -273,7 +296,7 @@ export default function Home() {
     if (!project) return;
     const x = Math.floor((position.x - view.x) / view.scale), y = Math.floor((position.y - view.y) / view.scale);
     if (x < 0 || y < 0 || x >= project.width || y >= project.height) return;
-    setLabel(""); setDraft({ x, y });
+    setLabel(""); setNotes(""); setDraft({ x, y });
   }
   function select(id: string, additive: boolean) {
     setSelected(previous => additive ? previous.includes(id) ? previous.filter(value => value !== id) : [...previous, id] : [id]);
@@ -351,19 +374,20 @@ export default function Home() {
     if (!d || d.type === "pan") return;
     const end = local(e);
     if (Math.hypot(end.x - d.start.x, end.y - d.start.y) <= 4) { if (!d.additive) setSelected([]); return; }
-    const hits = points.filter(p => {
+    const hits = matches.filter(p => {
       const x = view.x + p.x * view.scale, y = view.y + p.y * view.scale;
       return x >= Math.min(d.start.x, end.x) && x <= Math.max(d.start.x, end.x) && y >= Math.min(d.start.y, end.y) && y <= Math.max(d.start.y, end.y);
     }).map(p => p.id);
     setSelected(old => d.additive ? [...new Set([...old, ...hits])] : hits);
   }
-  function edit(point: Point) { setLabel(point.label); setDraft(point); }
+  function edit(point: Point) { setLabel(point.label); setNotes(point.notes); setDraft(point); }
   function commit() {
     if (!draft || !label.trim()) return;
     const value = label.trim();
     const id = draft.id ?? crypto.randomUUID();
-    update(previous => draft.id ? previous.map(p => p.id === id ? { ...p, label: value } : p) : [...previous, { id, x: draft.x, y: draft.y, label: value }]);
-    setSelected([id]); setDraft(null);
+    update(previous => draft.id ? previous.map(p => p.id === id ? { ...p, label: value, notes } : p) : [...previous, { id, x: draft.x, y: draft.y, label: value, notes }]);
+    setSelected(matchesSearch({ label: value, notes }, query) ? [id] : []);
+    setDraft(null);
   }
 
   return (
@@ -424,12 +448,25 @@ export default function Home() {
       </Card>
       <div className="absolute left-4 top-20 bottom-4 w-[200px] md:w-[300px] z-10 flex flex-col gap-4">
       <Card size="sm" className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <CardHeader><CardTitle>Etiquetas</CardTitle><CardDescription>{project ? project.file.name : "Ninguna imagen abierta"}</CardDescription></CardHeader>
+        <CardHeader>
+          <CardTitle>Etiquetas</CardTitle>
+          <CardDescription className="truncate">{project ? project.file.name : "Ninguna imagen abierta"}</CardDescription>
+          <Input type="search" aria-label="Buscar por nombre o notas" placeholder="Buscar por nombre o notas"
+            value={search} onChange={event => filterLabels(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Escape") {
+                filterLabels("");
+                event.currentTarget.blur();
+              } else if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+        </CardHeader>
         <Separator />
         <CardContent className="flex flex-col min-h-0 flex-1 gap-2">
-          <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">{points.length} {points.length === 1 ? "etiqueta" : "etiquetas"}{selected.length ? ` · ${selected.length} ${selected.length === 1 ? "seleccionada" : "seleccionadas"}` : ""}</span><Button size="icon-sm" variant="ghost" aria-label="Eliminar selección" title="Eliminar selección" disabled={!selected.length} onClick={remove}><Trash2 /></Button></div>
+          <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">{query && `${matches.length} de `}{points.length} {points.length === 1 ? "etiqueta" : "etiquetas"}{selected.length ? ` · ${selected.length} ${selected.length === 1 ? "seleccionada" : "seleccionadas"}` : ""}</span><Button size="icon-sm" variant="ghost" aria-label="Eliminar selección" title="Eliminar selección" disabled={!selected.length} onClick={remove}><Trash2 /></Button></div>
           <div ref={labelList} className="relative overflow-auto flex-1">
             {points.length === 0 && <p className="text-sm text-muted-foreground">Las etiquetas aparecerán aquí. Haz doble clic en la imagen o usa la herramienta Etiquetar.</p>}
+            {points.length > 0 && !matches.length && <p className="text-sm text-muted-foreground">No hay coincidencias.</p>}
             {displayedPoints.map((p, i) => <div key={p.id} data-label-row
               className={labelDrag?.id === p.id ? "relative z-20 flex items-center gap-1 rounded-lg bg-card shadow-sm ring-1 ring-border" : labelDrag ? "relative flex items-center gap-1 transition-transform duration-150 ease-out motion-reduce:transition-none" : "relative flex items-center gap-1"}
               style={{ transform: `translateY(${previewRowOffset(i)}px)` }}>
@@ -462,7 +499,12 @@ export default function Home() {
       {project && <Card size="sm" className="w-full shrink-0">
         <CardHeader>
           <CardTitle>Vista previa</CardTitle>
-          {previewPoint && <CardDescription className="truncate">{previewPoint.label} · {previewPoint.x}, {previewPoint.y}</CardDescription>}
+          {previewPoint && (
+            <CardDescription className="flex min-w-0 gap-1">
+              <span className="truncate" title={previewPoint.label}>{previewPoint.label}</span>
+              <span className="shrink-0">• {previewPoint.x}, {previewPoint.y}</span>
+            </CardDescription>
+          )}
         </CardHeader>
         <CardContent>
           <div className="relative mx-auto aspect-square w-full max-w-[34vh] overflow-hidden rounded-md bg-muted">
@@ -483,6 +525,11 @@ export default function Home() {
             ) : <div className="absolute inset-0 flex items-center justify-center p-2 text-center text-xs text-muted-foreground">Selecciona una etiqueta.</div>}
             {previewPoint && <Crosshair aria-hidden="true" className="absolute left-1/2 top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 pointer-events-none text-white drop-shadow-[0_0_1px_black]" />}
           </div>
+          {previewPoint?.notes.trim() && (
+            <CardDescription key={previewPoint.id} className="mt-2 max-h-20 overflow-y-auto whitespace-pre-wrap wrap-anywhere">
+              {previewPoint.notes.trim()}
+            </CardDescription>
+          )}
         </CardContent>
       </Card>}
       </div>
@@ -490,7 +537,26 @@ export default function Home() {
       {notice && <Card size="sm" className="absolute top-20 right-4 z-20 max-w-sm"><CardContent className="flex items-center gap-2"><span className="text-sm" role="status">{notice}</span><Button variant="ghost" size="sm" onClick={() => setNotice("")}>Cerrar</Button></CardContent></Card>}
       <Card size="sm" className="absolute bottom-4 right-4 py-0 z-10 max-w-[calc(100%_-_248px)] md:max-w-none"><CardContent className="flex items-center gap-1 p-2 max-[420px]:gap-0 max-[420px]:p-1 overflow-x-auto"><Button variant="ghost" size="icon" className="max-[420px]:size-6" aria-label="Alejar" disabled={!project} onClick={() => zoom(1 / 1.25)}><Minus /></Button><span className="text-sm tabular-nums w-16 shrink-0 text-center max-[420px]:w-10">{new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 }).format(view.scale * 100)}%</span><Button variant="ghost" size="icon" className="max-[420px]:size-6" aria-label="Acercar" disabled={!project} onClick={() => zoom(1.25)}><Plus /></Button><Separator orientation="vertical" className="h-6 data-vertical:self-center" /><Button variant="ghost" size="icon" className="max-[420px]:size-6" title="Ajustar imagen" aria-label="Ajustar imagen" disabled={!project} onClick={() => fit()}><Maximize /></Button></CardContent></Card>
       <Dialog open={!!draft} onOpenChange={value => { if (!value) setDraft(null); }}>
-        <DialogContent><DialogHeader><DialogTitle>{draft?.id ? "Editar etiqueta" : "Nueva etiqueta"}</DialogTitle><DialogDescription>Punto en ({draft?.x}, {draft?.y})</DialogDescription></DialogHeader><form onSubmit={e => { e.preventDefault(); commit(); }} className="flex flex-col gap-4"><Input autoFocus placeholder="Nombre de la etiqueta" aria-label="Nombre de la etiqueta" value={label} onChange={e => setLabel(e.target.value)} /><DialogFooter><Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancelar</Button><Button type="submit" disabled={!label.trim()}>{draft?.id ? "Guardar" : "Añadir etiqueta"}</Button></DialogFooter></form></DialogContent>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{draft?.id ? "Editar etiqueta" : "Nueva etiqueta"}</DialogTitle>
+            <DialogDescription>Punto en ({draft?.x}, {draft?.y})</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={e => { e.preventDefault(); commit(); }} className="flex flex-col gap-4">
+            <label className="grid gap-2">
+              Nombre de la etiqueta
+              <Input autoFocus value={label} onChange={e => setLabel(e.target.value)} />
+            </label>
+            <label className="grid gap-2">
+              Notas
+              <Textarea rows={3} placeholder="Opcional" value={notes} onChange={e => setNotes(e.target.value)} />
+            </label>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setDraft(null)}>Cancelar</Button>
+              <Button type="submit" disabled={!label.trim()}>{draft?.id ? "Guardar" : "Añadir etiqueta"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
       </Dialog>
       <input type="file" accept=".png,image/png" hidden ref={fileInput} onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void run(async () => install(await loadImage(file))); }} />
       <input type="file" multiple hidden ref={node => { folderInput.current = node; node?.setAttribute("webkitdirectory", ""); }} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; if (files.length) void run(async () => install(await openFiles(files))); }} />
