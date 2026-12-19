@@ -34,3 +34,11 @@ The preview shows the label name and live pixel coordinates above the image, sep
 ## Label search
 
 The sidebar and canvas share a case-insensitive substring filter over label names and notes. Search ignores vowel accents and preserves ñ. Filtering clears hidden selections. Select-all and rectangle selection apply to matches. Reordering changes only the positions occupied by matches. Saving serializes the full point array. Opening a project resets the query.
+
+## Region annotations and categories
+
+The existing `points` array remains the annotation list. A point with no geometry is a point marker. A region stores an optional `geometry` object. Ellipses use `{"type":"ellipse","radiusX":30,"radiusY":15}` with their center in x and y. Polygons use `{"type":"polygon","vertices":[{"x":10,"y":10},{"x":80,"y":10},{"x":40,"y":60}]}` with absolute source-pixel vertices. The polygon center is the center of its bounding box. Every annotation retains its existing coordinates, label and notes. Optional `categoryId` references a project category.
+
+The manifest may include a `categories` array of objects containing `id`, `name`, `color` (six-digit hexadecimal), and `visible` (boolean). The loader validates geometries, bounds and references. Missing geometry and categories are supported. The saver omits undefined optional fields.
+
+Regions render in a source-coordinate SVG overlay. Non-scaling strokes maintain screen-space outline thickness. Pointer capture supports translation and geometry handle editing. Polygon drafts use source coordinates and finish with Enter or a click on the first vertex. Ellipse drafts use opposite corners. A single selected region exposes its vertices or radius handles. History snapshots include both categories and annotations. Category deletion removes references but retains annotations. Category visibility and filtering prevent hidden annotations from being included in new selections. Global display options are local to the editor session.

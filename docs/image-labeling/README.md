@@ -48,3 +48,19 @@ Encima de la imagen aparecen el nombre y las coordenadas de la etiqueta, por eje
 ## Buscar etiquetas
 
 Escribe parte del nombre o de las notas en el buscador del panel lateral. Por ejemplo, busca «confianza alta». El panel y el lienzo muestran solo las coincidencias. La búsqueda ignora las mayúsculas y las tildes. Pulsa Enter para volver al lienzo con el filtro activo. Borra la búsqueda para ver todas las etiquetas. Al guardar, el proyecto incluye todas las etiquetas.
+
+## Anotar regiones
+
+- Pulsa **E** (Elipse) y arrastra entre dos esquinas para dibujar una elipse.
+- Pulsa **P** (Polígono) y haz clic en cada vértice. Haz clic en el primer vértice, pulsa Enter o usa **Cerrar polígono** para cerrar el contorno. Necesitas al menos tres vértices no alineados. Usa **Quitar último** para corregir un vértice, o Esc para cancelar.
+- Escribe el nombre, elige una categoría y añade las notas en el cuadro de la etiqueta.
+- En el modo Seleccionar, arrastra la región para moverla. Al seleccionar una sola región, arrastra los círculos de control para ajustar sus vértices o los radios de la elipse. Puedes seleccionar regiones y puntos juntos.
+- Deshacer y Rehacer incluyen la creación, edición y movimiento de regiones.
+
+## Categorías y visualización
+
+Abre **Categorías y visualización** (icono de capas en la barra superior). Elige un nombre y un color para crear una categoría. Usa los campos de la lista para cambiar su nombre o color. El icono del ojo permite mostrar u ocultar sus anotaciones. Eliminar una categoría conserva sus etiquetas sin categoría.
+
+Puedes asignar una categoría desde el cuadro de la etiqueta o a todas las etiquetas seleccionadas desde el panel de categorías. El buscador y la visibilidad por categoría se aplican al lienzo y a la lista.
+
+En **Mostrar**, elige **Solo imagen**, **Anotaciones** o **Anotaciones con nombres**. Ajusta la opacidad del relleno entre 0% y 80%. El proyecto guarda las regiones y las categorías, incluida la visibilidad de cada categoría. Los controles generales de visualización se restablecen al abrir otro proyecto. Los proyectos anteriores con puntos se abren sin cambios.
